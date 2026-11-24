@@ -18,6 +18,7 @@ public sealed class TrayIcon : IDisposable
     {
         Font = new Font("Microsoft YaHei UI", 9f),
         ShowImageMargin = false,
+        ShowCheckMargin = true,
     };
     private Icon? _current;
     private int _shownPct = -1;

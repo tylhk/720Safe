@@ -45,6 +45,7 @@
                 <MenuItem.Icon><TextBlock Style="{StaticResource MenuGlyph}" Text="&#xE894;"/></MenuItem.Icon>
             </MenuItem>
             <Separator/>
+            <MenuItem x:Name="SleepMenuItem" Header="阻止自动睡眠" IsCheckable="True" Click="ToggleSleepPrevention_Click"/>
             <MenuItem Header="设置…" Click="MenuSettings_Click">
                 <MenuItem.Icon><TextBlock Style="{StaticResource MenuGlyph}" Text="&#xE713;"/></MenuItem.Icon>
             </MenuItem>

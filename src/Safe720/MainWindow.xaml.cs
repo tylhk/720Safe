@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
@@ -24,6 +25,17 @@ public partial class MainWindow : Window
     private readonly StallRecorder _stall = new();
     private readonly AppSettings _settings = AppSettings.Load();
     private TrayIcon? _tray;
+    private System.Windows.Forms.ToolStripMenuItem? _traySleepItem;
+    private readonly System.Windows.Threading.DispatcherTimer _keepAwakeTimer = new()
+    {
+        Interval = TimeSpan.FromSeconds(59)
+    };
+    private bool _sleepPreventionActive => _keepAwakeTimer.IsEnabled;
+    private const byte VkF15 = 0x7E;
+    private const uint KeyEventKeyUp = 0x0002;
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern void keybd_event(byte virtualKey, byte scanCode, uint flags, UIntPtr extraInfo);
 
     private readonly System.Windows.Threading.DispatcherTimer _sampleTimer = new();
     private readonly System.Windows.Threading.DispatcherTimer _statusTimer = new();
@@ -46,6 +58,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        _keepAwakeTimer.Tick += (_, _) => keybd_event(VkF15, 0, KeyEventKeyUp, UIntPtr.Zero);
         _cleaner = new MemoryCleaner(_monitor);
         if (!_settings.BallVisible) Opacity = 0; // 启动即隐藏时避免闪一下，Loaded 里再 Hide
 
@@ -91,6 +104,7 @@ public partial class MainWindow : Window
         RestorePosition();
         _cpu.GetUsagePercent(); // 建立基线
         SetupTray();
+        ApplySleepPrevention(_settings.PreventAutoSleep);
         Sample();
         _sampleTimer.Start();
 
@@ -106,6 +120,7 @@ public partial class MainWindow : Window
 
     private void OnClosed(object? sender, EventArgs e)
     {
+        _keepAwakeTimer.Stop();
         _sampleTimer.Stop();
         _fullscreenTimer.Stop();
         _diskTimer.Stop();
@@ -175,11 +190,30 @@ public partial class MainWindow : Window
         _tray.AddMenu("启动项管理…", () => WindowHub.Show<StartupWindow>());
         _tray.AddMenu("高占用程序…", () => OpenProcessWindow(ProcessSort.Cpu));
         _tray.AddSeparator();
+        _traySleepItem = _tray.AddMenu("阻止自动睡眠", ToggleSleepPrevention);
         _tray.AddMenu("设置…", OpenSettingsWindow);
         var toggle = _tray.AddMenu("", ToggleBallByUser);
         _tray.MenuOpening += () => toggle.Text = IsVisible ? "隐藏悬浮球" : "显示悬浮球";
         _tray.AddSeparator();
         _tray.AddMenu("退出", Close);
+    }
+
+    private void ApplySleepPrevention(bool enabled)
+    {
+        _keepAwakeTimer.IsEnabled = enabled;
+
+        SleepMenuItem.IsChecked = _sleepPreventionActive;
+        SleepMenuItem.Header = _sleepPreventionActive ? "阻止自动睡眠（已开启）" : "阻止自动睡眠（已关闭）";
+        if (_traySleepItem is not null) _traySleepItem.Checked = _sleepPreventionActive;
+        _panel?.SetSleepPrevention(_sleepPreventionActive);
+    }
+
+    private void ToggleSleepPrevention()
+    {
+        ApplySleepPrevention(!_sleepPreventionActive);
+        if (_settings.PreventAutoSleep == _sleepPreventionActive) return;
+        _settings.PreventAutoSleep = _sleepPreventionActive;
+        _settings.Save();
     }
 
     private void OnStall(StallAlert a)
@@ -270,6 +304,7 @@ public partial class MainWindow : Window
             Left = DockedOutLeft();
         }
         _panel = new MiniPanel(new Rect(Left, Top, Width, Height), WorkAreaDip(), _lastMem.UsagePercent, _lastCpu);
+        _panel.SetSleepPrevention(_sleepPreventionActive);
         _panel.ActionRequested += OnPanelAction;
         _panel.Closed += (_, _) => { _panel = null; ScheduleTuckIn(); };
         _panel.Show();
@@ -287,6 +322,7 @@ public partial class MainWindow : Window
             case "process": OpenProcessWindow(ProcessSort.Cpu); break;
             case "temp": _ = TriggerTempCleanAsync(); break;
             case "settings": OpenSettingsWindow(); break;
+            case "preventSleep": ToggleSleepPrevention(); break;
             case "hide": HideBallWithHint(); break;
         }
     }
@@ -412,6 +448,8 @@ public partial class MainWindow : Window
     private void MenuProcess_Click(object sender, RoutedEventArgs e) => OpenProcessWindow(ProcessSort.Cpu);
 
     private void MenuSettings_Click(object sender, RoutedEventArgs e) => OpenSettingsWindow();
+
+    private void ToggleSleepPrevention_Click(object sender, RoutedEventArgs e) => ToggleSleepPrevention();
 
     private void MenuPanel_Click(object sender, RoutedEventArgs e) => OpenMiniPanel();
 

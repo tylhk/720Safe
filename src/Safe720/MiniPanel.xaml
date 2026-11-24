@@ -11,6 +11,7 @@
 
         <!-- 右上角小图标按钮 -->
         <Style x:Key="IconButton" TargetType="Button">
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
             <Setter Property="Width" Value="28"/>
             <Setter Property="Height" Value="28"/>
             <Setter Property="Foreground" Value="#9AA6B8"/>
@@ -21,7 +22,7 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bd" Background="Transparent" CornerRadius="8">
                             <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
-                                       FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="{TemplateBinding Foreground}"
+                                       FontFamily="{TemplateBinding FontFamily}" FontSize="12" Foreground="{TemplateBinding Foreground}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -112,6 +113,22 @@
                     <TextBlock Text="720安全大王" FontSize="14" FontWeight="SemiBold"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="SleepButton" Content="Zzz" FontFamily="Segoe UI" FontWeight="SemiBold" Click="PreventAutoSleep_Click">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
+                                <Setter Property="ToolTip" Value="阻止自动睡眠（已关闭）"/>
+                                <Style.Triggers>
+                                    <Trigger Property="Tag" Value="active">
+                                        <Setter Property="Foreground" Value="#8CC4FF"/>
+                                        <Setter Property="ToolTip" Value="阻止自动睡眠（已开启）"/>
+                                        <Setter Property="Effect">
+                                            <Setter.Value><DropShadowEffect Color="#70B6FF" BlurRadius="6" ShadowDepth="0"/></Setter.Value>
+                                        </Setter>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
                     <Button Style="{StaticResource IconButton}" Content="&#xE713;" ToolTip="设置" Tag="settings" Click="Action_Click"/>
                     <Button Style="{StaticResource IconButton}" Content="&#xE711;" ToolTip="关闭（Esc）" Click="Close_Click"/>
                 </StackPanel>

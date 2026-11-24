@@ -170,6 +170,11 @@ public partial class MiniPanel : Window
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
         });
 
+    public void SetSleepPrevention(bool enabled) => SleepButton.Tag = enabled ? "active" : null;
+
+    private void PreventAutoSleep_Click(object sender, RoutedEventArgs e) =>
+        ActionRequested?.Invoke("preventSleep");
+
     private void Action_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button b) return;

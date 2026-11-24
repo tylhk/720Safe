@@ -22,6 +22,7 @@ public static class AppPaths
 /// <summary>用户设置，JSON 持久化。读写失败一律回落默认值，不影响主功能。</summary>
 public sealed class AppSettings
 {
+    public bool PreventAutoSleep { get; set; }
     public bool AutoCleanTemp { get; set; } = true;
     public DateTime LastAutoClean { get; set; }
     public bool DiskAlert { get; set; } = true;
